@@ -22,6 +22,9 @@ Enquanto em paralelo, utilizando o sistema de sprints, construiremos a ideia do 
 
 ## Membros:
 > Diogo Rafael Varela Butzke - 172316253
+
 > José Elias Soares Galvão - 172313623
+
 > Felipe André Tanello - 172310311
+
 > Gabriel Gomes Fernandes - 172317728
