@@ -1,0 +1,16 @@
+PASS Snell 30deg ar->vidro theta_t=19.471
+PASS Reflexao interna total 
+PASS Fresnel normal ~4% R=0.0400
+PASS Dispersao: n(violeta) > n(vermelho) 
+PASS Balanco de branco: luz sem filtro vira branco antes=[1.00,0.95,0.91] depois=[1.00,1.00,1.00]
+PASS Cor espectral difere do RGB de 3 canais 
+PASS Gameloop: 144 frames -> ~60 passos fixos passos=59
+PASS Gameloop: limite de 0.25s passos=15
+PASS Fisica: bola quica e perde energia quiques=9
+PASS Fisica: bola nao atravessa o chao 
+PASS Fisica: pilha de 3 esferas estabiliza vel_max=0.0098
+PASS Audio: potencia total = 1/r P=0.3333
+PASS Teclado: ghosting sem diodos detectadas=4 (fantasma 3,4)
+PASS Teclado: diodos eliminam o fantasma 
+PASS Teclado: debounce gera 1 toque bruto=6 filtrado=1
+15 testes passaram

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Periféricos: a Aventura</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#eaf2ff;--panel:#0f1830e6;--line:#3a5288;--acc:#5ee1ff;--gold:#ffd34d}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at top,#1a2a5a,#070b18 70%);color:var(--ink);font:16px "Segoe UI",system-ui,Arial}
+main{max-width:980px;margin:0 auto;padding:40px 16px}
+h1{font-size:44px;margin:0;text-align:center}.sub{text-align:center;color:var(--acc);margin:6px 0 28px}
+.modo{display:flex;gap:10px;justify-content:center;margin-bottom:30px;flex-wrap:wrap}
+.modo button{border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:12px 26px;font-size:17px;font-weight:700;cursor:pointer}
+.modo button.on{border-color:var(--gold);background:#3a2e08;color:var(--gold)}
+.modo p{width:100%;text-align:center;margin:8px 0 0;opacity:.8;font-size:14px}
+.fases{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.fase{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;text-decoration:none;color:var(--ink);display:block;transition:transform .15s}
+a.fase:hover{transform:translateY(-4px);border-color:var(--acc)}
+.fase .n{color:var(--acc);font-weight:700;font-size:13px;letter-spacing:1px}.fase h2{margin:4px 0 8px;font-size:24px}.fase p{margin:0;opacity:.85;font-size:14px;line-height:1.45}
+.fase.off{opacity:.45}.fase.off .n{color:#9aa7c4}
+.foot{margin-top:28px;text-align:center;font-size:13px;opacity:.7}.foot a{color:var(--acc)}
+body.ini h1{font-size:52px}body.ini .fase h2{font-size:30px}body.ini .fase p{font-size:17px}
+</style></head><body>
+<main>
+  <h1>Periféricos: a Aventura</h1>
+  <p class="sub">Aprenda a usar e a entender o computador mexendo nele, com o robô Bit.</p>
+  <div class="modo">
+    <button id="bIni">👵 Modo Iniciante</button><button id="bCur">🔬 Modo Curioso</button>
+    <p id="desc"></p>
+  </div>
+  <div class="fases">
+    <a class="fase" id="f1" href="mouse.html"><div class="n">FASE 1</div><h2>O mouse</h2><p id="d1"></p></a>
+    <a class="fase" id="f2" href="teclado.html"><div class="n">FASE 2</div><h2>O teclado</h2><p id="d2"></p></a>
+    <div class="fase off"><div class="n">FASE 3 · EM BREVE</div><h2>O fone</h2><p>De onde vem o som? Áudio octa-direcional com 8 alto-falantes virtuais.</p></div>
+    <div class="fase off"><div class="n">FASE 4 · EM BREVE</div><h2>O monitor</h2><p>Como a tela forma as cores: refração e cor espectral.</p></div>
+  </div>
+  <p class="foot">Projeto A3 de Computação Gráfica · UNICURITIBA · engine própria + three.js · <a href="prototipo.html">protótipo da engine</a></p>
+</main>
+<script>
+const T = {
+  iniciante: { desc: "Letras grandes, sem relógio e missões do dia a dia. Para quem está começando no computador.",
+    d1: "Mexer a seta, clicar, rolar a página e reposicionar o mouse.", d2: "Digitar palavras, letra maiúscula, apagar, Enter e copiar e colar." },
+  curioso: { desc: "Mostra o que acontece dentro de cada peça, com os números da sua própria partida.",
+    d1: "Sensor óptico, microchave, encoder da roda, foco e DPI.", d2: "Matriz de teclas, códigos de varredura, debounce e teclas fantasma." },
+};
+let modo = "iniciante";
+try { modo = localStorage.getItem("a3_modo") || modo; } catch {}
+function set(m) {
+  modo = m; try { localStorage.setItem("a3_modo", m); } catch {}
+  document.body.classList.toggle("ini", m === "iniciante");
+  bIni.classList.toggle("on", m === "iniciante"); bCur.classList.toggle("on", m === "curioso");
+  desc.textContent = T[m].desc; d1.textContent = T[m].d1; d2.textContent = T[m].d2;
+  f1.href = "mouse.html?modo=" + m; f2.href = "teclado.html?modo=" + m;
+}
+bIni.onclick = () => set("iniciante"); bCur.onclick = () => set("curioso"); set(modo);
+</script></body></html>

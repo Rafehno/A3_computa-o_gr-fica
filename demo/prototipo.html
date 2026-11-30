@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Prototipo A3 - Engine + three.js</title>
+<style>html,body{margin:0;background:#0b0d12;color:#cfe;font:13px monospace;overflow:hidden}
+#hud{position:fixed;left:12px;top:10px;line-height:1.5;text-shadow:0 0 4px #000}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head><body><div id="hud"></div>
+<script type="module">
+import * as THREE from "three";
+import { GameLoop } from "../engine/loop.js";
+import { World } from "../engine/physics.js";
+import { octaGains, SPEAKERS } from "../engine/audio.js";
+import { spectrumToRGB, transmittance } from "../engine/optics.js";
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0d12);
+const cam = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 100); cam.position.set(0, 3.5, 9); cam.lookAt(0, 2, 0);
+scene.add(new THREE.HemisphereLight(0xaaccff, 0x222233, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(4, 8, 5); scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ color: 0x1a2030 }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor); scene.add(new THREE.GridHelper(30, 30, 0x335, 0x223));
+
+// Cor do "vidro" calculada pelo nosso modulo espectral (nao RGB linear)
+const sigma = (l) => 0.02 + 0.10 * Math.max(0, (l - 520) / 180);
+const world = new World({ iterations: 10 });
+const meshes = [];
+for (let i = 0; i < 8; i++) {
+  const r = 0.4 + (i % 3) * 0.12;
+  const b = world.addSphere({ pos: [(i - 3.5) * 0.9, 3 + i * 1.1, (i % 2) * 0.4], vel: [0, 0, 0], r, mass: r ** 3 * 4, restitution: 0.65 });
+  const c = spectrumToRGB((l) => transmittance(sigma(l), 2 + i * 2.5));
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 24), new THREE.MeshPhysicalMaterial({ color: new THREE.Color(...c), roughness: 0.1, metalness: 0.1, clearcoat: 1 }));
+  scene.add(m); meshes.push([b, m]);
+}
+// Alto-falantes virtuais (octa)
+const spk = SPEAKERS.map((s) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.12), new THREE.MeshBasicMaterial({ color: 0x00ffaa })); m.position.set(s[0] * 5, 2 + s[1] * 2, s[2] * 5); scene.add(m); return m; });
+const listener = [0, 2, 0]; let hud = document.getElementById("hud"), fps = 0, fixedCount = 0;
+
+const loop = new GameLoop({
+  fixedDt: 1 / 60,
+  fixedUpdate: (dt) => { world.step(dt); fixedCount++; },
+  render: () => {
+    for (const [b, m] of meshes) m.position.set(...b.pos);
+    const g = octaGains(listener, meshes[0][0].pos);
+    spk.forEach((s, i) => { const k = Math.min(1, g[i] * 3); s.scale.setScalar(0.5 + k * 3); s.material.color.setRGB(0.1, 0.3 + k * 0.7, 0.4); });
+    hud.innerHTML = `Prototipo A3 | engine: vec3/optics/loop/physics/audio<br>passos fixos: ${fixedCount} | energia: ${world.energy().toFixed(1)}<br>ganho octa (esfera 1): ${g.map(v => v.toFixed(2)).join(" ")}`;
+    renderer.render(scene, cam);
+  },
+});
+window.__loop = loop;
+function fit() { const w = innerWidth || 1280, h = innerHeight || 720; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener("resize", fit); fit();
+let last = performance.now();
+(function frame(t) { loop.tick((t - last) / 1000); last = t; requestAnimationFrame(frame); })(last);
+</script></body></html>

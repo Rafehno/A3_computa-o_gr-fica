@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Fase 2 - O Teclado</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#eaf2ff;--panel:#0f1830e6;--line:#3a5288;--acc:#5ee1ff;--gold:#ffd34d;--bad:#ff5a6e}
+html,body{margin:0;height:100%;background:#0b1022;color:var(--ink);font:15px "Segoe UI",system-ui,Arial;overflow:hidden;user-select:none}
+canvas#gl{display:block}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1a2a5acc,#070b18f0);z-index:10}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px 34px;max-width:580px;text-align:center;box-shadow:0 20px 60px #0008}
+.card h1{margin:0 0 4px;font-size:34px}.card h2{margin:0 0 16px;font-size:16px;color:var(--acc);font-weight:600}.card p{line-height:1.5;margin:8px 0}
+.btn{margin-top:16px;background:linear-gradient(#4fd0ff,#2a8fd6);color:#04121f;border:0;border-radius:999px;padding:12px 30px;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 6px 0 #1b5f93}
+.btn.alt{background:linear-gradient(#ffe07a,#f0b429);box-shadow:0 6px 0 #9a6a00}
+.modes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.mdesc{font-size:12.5px;opacity:.8;max-width:200px;margin:6px auto 0}
+.back{display:inline-block;margin-top:14px;color:var(--acc);font-size:13px}
+#mission{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 18px;min-width:360px;text-align:center;display:none}
+#mission .t{font-weight:700;font-size:17px}#mission .g{font-size:13px;opacity:.85;margin-top:2px}
+#dots{display:flex;gap:6px;justify-content:center;margin-top:8px}#dots b{width:10px;height:10px;border-radius:50%;background:#2a3a66}#dots b.ok{background:#8affc1}#dots b.now{background:var(--acc);box-shadow:0 0 8px var(--acc)}
+#screen{position:fixed;top:108px;left:50%;transform:translateX(-50%);background:#f4f7ff;color:#14203d;border-radius:12px;padding:10px 18px;min-width:380px;font:600 26px Consolas,monospace;display:none;box-shadow:0 10px 30px #0008;text-align:center;white-space:pre}
+#screen .done{color:#1f9d55}#screen .next{background:#ffd34d;border-radius:4px}#screen .todo{color:#9aa7c4}#screen .cur{border-right:3px solid #2a8fd6;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{border-color:transparent}}
+#screen.shake{animation:sh .25s}@keyframes sh{25%{transform:translateX(-52%)}75%{transform:translateX(-48%)}}
+#timer{position:fixed;top:16px;right:18px;font-size:26px;font-weight:800;color:var(--gold);display:none;text-shadow:0 2px 6px #000}
+#bubble{position:fixed;transform:translate(-50%,-100%);background:#fff;color:#14203d;border-radius:14px;padding:10px 14px;max-width:320px;font-size:14px;line-height:1.4;box-shadow:0 8px 24px #0007;display:none;pointer-events:none}
+#bubble:after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+#bubble .more{display:block;margin-top:6px;font-size:12px;color:#2a8fd6;font-weight:700}
+#inside{position:fixed;right:14px;bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;width:232px;font-size:12px;display:none}
+#inside canvas{display:block;width:212px;border-radius:6px;background:#060a16;margin:4px 0 6px}
+#inside .k{font-family:Consolas,monospace;color:var(--acc)}
+#bars{display:flex;gap:3px;align-items:flex-end;height:24px;margin-top:4px}#bars div{flex:1;background:#5ee1ff;min-height:2px;border-radius:2px}
+#toast{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%) scale(.6);font-size:40px;font-weight:900;color:var(--gold);text-shadow:0 4px 0 #8a5a00,0 8px 20px #000;opacity:0;transition:all .25s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.stars{font-size:48px;color:var(--gold);letter-spacing:6px;margin:6px 0}.stars .off{color:#33405f}
+table.st{margin:10px auto;border-collapse:collapse;font-size:14px}table.st td{padding:3px 10px;text-align:left}table.st td:last-child{color:var(--acc);font-family:Consolas,monospace;text-align:right}
+ul.learn{text-align:left;font-size:14px;line-height:1.5;padding-left:20px}
+body.ini #bubble{font-size:20px;max-width:440px;padding:14px 18px}body.ini #mission .t{font-size:22px}body.ini #mission .g{font-size:17px}body.ini #screen{font-size:38px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head><body>
+<div id="intro" class="overlay"><div class="card">
+  <h1>Periféricos: a Aventura</h1><h2>FASE 2: O TECLADO</h2>
+  <p>Agora é a vez do teclado. Use o <b>seu teclado de verdade</b>: cada tecla que você aperta afunda no teclado do jogo, e o Bit mostra o que acontece lá dentro.</p>
+  <div class="modes">
+    <div><button class="btn alt" id="playIni">MODO INICIANTE</button><div class="mdesc">Letras grandes, sem relógio. Para quem está começando.</div></div>
+    <div><button class="btn" id="playCur">MODO CURIOSO</button><div class="mdesc">Matriz de teclas, debounce, ghosting e luz espectral.</div></div>
+  </div>
+  <a class="back" href="index.html">← voltar ao menu</a>
+</div></div>
+<div id="end" class="overlay" style="display:none"><div class="card" id="endCard"></div></div>
+<div id="mission"><div class="t" id="mt"></div><div class="g" id="mg"></div><div id="dots"></div></div>
+<div id="screen"></div>
+<div id="timer"></div>
+<div id="bubble"></div>
+<div id="toast"></div>
+<div id="inside">
+  <b>Por dentro do teclado</b>
+  <div style="margin-top:4px">Matriz (linhas × colunas):</div>
+  <canvas id="mx" width="424" height="150"></canvas>
+  <div>Sinal do contato da última tecla:</div>
+  <canvas id="sc" width="424" height="110"></canvas>
+  <div class="k" id="kstats"></div>
+  <div style="margin-top:6px">Áudio octa (8 canais):</div><div id="bars"></div>
+  <div style="margin-top:6px;opacity:.8" id="kopt"></div>
+</div>
+<script type="module">
+import * as THREE from "three";
+import { GameLoop } from "../engine/loop.js";
+import { World } from "../engine/physics.js";
+import { octaGains, SPEAKERS } from "../engine/audio.js";
+import { spectrumToRGB, transmittance, fresnel } from "../engine/optics.js";
+import { KeyMatrix, bounceSignal, debounce, presses } from "../engine/keyboard.js";
+
+const $ = (id) => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+let MODE = new URLSearchParams(location.search).get("modo") === "iniciante" ? "iniciante" : "curioso";
+const INI = () => MODE === "iniciante";
+
+// ================= CENA =================
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.domElement.id = "gl"; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b1022); scene.fog = new THREE.Fog(0x0b1022, 20, 36);
+const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+scene.add(new THREE.HemisphereLight(0xcfe2ff, 0x241c40, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(-4, 10, 6); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 }); scene.add(sun);
+const rim = new THREE.DirectionalLight(0x7fb8ff, 1.0); rim.position.set(5, 4, -6); scene.add(rim);
+const desk = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x161d3a, roughness: .95 }));
+desk.rotation.x = -Math.PI / 2; desk.receiveShadow = true; scene.add(desk);
+
+// ================= LUZ DE FUNDO: cor calculada pelo modulo espectral =================
+// LED azul (pico 465 nm) atravessando 2 mm de plastico leitoso que absorve mais o vermelho.
+const ledSpectrum = (l) => Math.exp(-0.5 * ((l - 465) / 22) ** 2) + 0.35 * Math.exp(-0.5 * ((l - 560) / 60) ** 2);
+const plastic = (l) => 0.15 + 0.5 * Math.max(0, (l - 550) / 150);
+const back = spectrumToRGB((l) => ledSpectrum(l) * transmittance(plastic(l), 2));
+const m = Math.max(...back) || 1;
+const BACKLIGHT = new THREE.Color(back[0] / m, back[1] / m, back[2] / m);
+const FRES = fresnel(1, 1.49, 1); // saida do plastico (acrilico n=1,49) para o ar, incidencia normal
+
+// ================= TECLADO =================
+// Cada linha: [codigo, rotulo, largura]. A linha e a coluna na lista viram a posicao na matriz eletrica.
+const ROWS = [
+  [["Digit1", "1"], ["Digit2", "2"], ["Digit3", "3"], ["Digit4", "4"], ["Digit5", "5"], ["Digit6", "6"], ["Digit7", "7"], ["Digit8", "8"], ["Digit9", "9"], ["Digit0", "0"], ["Backspace", "⌫ Apagar", 2]],
+  [["KeyQ", "Q"], ["KeyW", "W"], ["KeyE", "E"], ["KeyR", "R"], ["KeyT", "T"], ["KeyY", "Y"], ["KeyU", "U"], ["KeyI", "I"], ["KeyO", "O"], ["KeyP", "P"]],
+  [["KeyA", "A"], ["KeyS", "S"], ["KeyD", "D"], ["KeyF", "F"], ["KeyG", "G"], ["KeyH", "H"], ["KeyJ", "J"], ["KeyK", "K"], ["KeyL", "L"], ["Semicolon", "Ç"], ["Enter", "Enter ↵", 2]],
+  [["ShiftLeft", "⇧ Shift", 2], ["KeyZ", "Z"], ["KeyX", "X"], ["KeyC", "C"], ["KeyV", "V"], ["KeyB", "B"], ["KeyN", "N"], ["KeyM", "M"], ["Comma", ","], ["Period", "."]],
+  [["ControlLeft", "Ctrl", 2], ["Space", "Espaço", 7]],
+];
+const U = 0.95, KEYS = new Map(), BYCHAR = new Map();
+const kb = new THREE.Group(); scene.add(kb);
+const base = new THREE.Mesh(new THREE.BoxGeometry(12.6, 0.4, 5.6), new THREE.MeshStandardMaterial({ color: 0x1e2747, roughness: .6, metalness: .2 }));
+base.position.set(0, 0.2, 0); base.castShadow = base.receiveShadow = true; kb.add(base);
+const glow = new THREE.Mesh(new THREE.PlaneGeometry(12.2, 5.2), new THREE.MeshBasicMaterial({ color: BACKLIGHT, transparent: true, opacity: .25 }));
+glow.rotation.x = -Math.PI / 2; glow.position.y = 0.41; kb.add(glow);
+function labelTex(txt, w = 1) {
+  const c = document.createElement("canvas"); c.width = 128 * w; c.height = 128; const g = c.getContext("2d");
+  g.fillStyle = "#e9eefb"; g.fillRect(0, 0, c.width, 128);
+  g.fillStyle = "#1b2440"; g.font = `bold ${txt.length > 2 ? 34 : 64}px Segoe UI`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, c.width / 2, 66);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const sideMat = new THREE.MeshStandardMaterial({ color: 0xc9d3ea, roughness: .5 });
+ROWS.forEach((row, r) => {
+  const total = row.reduce((a, k) => a + (k[2] || 1), 0);
+  let x = -total * U / 2;
+  row.forEach(([code, lab, w = 1], c) => {
+    const W = w * U;
+    const top = new THREE.MeshStandardMaterial({ map: labelTex(lab, w), roughness: .45, emissive: BACKLIGHT, emissiveIntensity: 0 });
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(W - 0.1, 0.36, U - 0.1), [sideMat, sideMat, top, sideMat, sideMat, sideMat]);
+    cap.castShadow = true; const px = x + W / 2, pz = -2.0 + r * U;
+    cap.position.set(px, 0.62, pz); kb.add(cap);
+    const k = { code, lab, r, c, cap, top, y: 0, v: 0, down: false, hint: 0, ghost: 0, x: px, z: pz };
+    KEYS.set(code, k); if (lab.length === 1) BYCHAR.set(lab.toLowerCase(), k);
+    x += W;
+  });
+});
+BYCHAR.set(" ", KEYS.get("Space")); BYCHAR.set("ç", KEYS.get("Semicolon"));
+const MATRIX = new KeyMatrix(5, 11), MATRIX_D = new KeyMatrix(5, 11, { diodes: true });
+
+// ================= BIT =================
+const bit = new THREE.Group(); scene.add(bit);
+const white = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .25, clearcoat: 1 });
+const bitBody = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 24), white); bitBody.scale.set(1, 1.08, 1); bitBody.castShadow = true; bit.add(bitBody);
+const visor = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 24), new THREE.MeshStandardMaterial({ color: 0x0a1230, roughness: .2, metalness: .3 }));
+visor.scale.set(0.86, 0.62, 0.55); visor.position.set(0, 0.06, 0.17); bit.add(visor);
+const eyeMat = new THREE.MeshBasicMaterial({ color: 0x5ee1ff });
+const eyes = [-0.12, 0.12].map((x) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), eyeMat); e.scale.set(1, 1.4, .4); e.position.set(x, 0.08, 0.4); bit.add(e); return e; });
+const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.25), white); ant.position.y = 0.55; bit.add(ant);
+const antBall = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd34d })); antBall.position.y = 0.7; bit.add(antBall);
+bit.position.set(-7.5, 2.4, 0.5); let bitHop = 0, bitTarget = [-7.6, 0.4];
+
+// ================= FISICA (particulas) e AUDIO =================
+const fx = new World({ iterations: 4, floorY: 0.8 }); const parts = []; const partGeo = new THREE.SphereGeometry(1, 10, 8);
+function burst(x, y, z, color = 0xffd34d, n = 8) {
+  for (let i = 0; i < n; i++) {
+    const r = rand(0.04, 0.08), b = fx.addSphere({ pos: [x, y, z], vel: [rand(-2, 2), rand(3, 5), rand(-2, 2)], r, mass: r, restitution: 0.5 });
+    const mm = new THREE.Mesh(partGeo, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .6 })); mm.scale.setScalar(r); scene.add(mm); parts.push({ b, m: mm, life: 1.6 });
+  }
+}
+let ac = null; const lastGains = new Array(8).fill(0);
+const bars = $("bars"); for (let i = 0; i < 8; i++) bars.appendChild(document.createElement("div"));
+const LISTENER = [0, 7, 8];
+function sfx(notes, { type = "triangle", dur = 0.1, vol = 0.2, at = [0, 0.6, 0] } = {}) {
+  const g = octaGains(LISTENER, at, { p: 2, refDist: 6 }); g.forEach((v, i) => (lastGains[i] = Math.max(lastGains[i], v)));
+  if (!ac) return;
+  const sum = g.reduce((a, b) => a + b, 0) || 1;
+  const pan = Math.max(-1, Math.min(1, 3 * g.reduce((a, v, i) => a + v * Math.sign(SPEAKERS[i][0]), 0) / sum));
+  notes.forEach((f, k) => {
+    const t0 = ac.currentTime + k * dur * 0.8, o = ac.createOscillator(), e = ac.createGain(), p = ac.createStereoPanner();
+    o.type = type; o.frequency.value = f; p.pan.value = pan; e.gain.setValueAtTime(vol, t0); e.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(e).connect(p).connect(ac.destination); o.start(t0); o.stop(t0 + dur);
+  });
+}
+const keyAt = (k) => [k.x, 0.6, k.z];
+const SND = {
+  key: (k) => sfx([1500 + k.c * 60], { type: "square", dur: 0.02, vol: .12, at: keyAt(k) }),
+  ok: (k) => sfx([988, 1319], { dur: 0.07, at: keyAt(k) }),
+  wrong: (k) => sfx([220, 180], { type: "sawtooth", dur: 0.1, vol: .1, at: k ? keyAt(k) : [0, .6, 0] }),
+  win: () => sfx([523, 659, 784, 1047], { dur: 0.14 }),
+};
+
+// ================= ESTADO E MISSOES =================
+const S = { keys: 0, wrong: 0, bounces: 0, lastRaw: null, lastDeb: null, last: null, typedChars: 0 };
+const held = new Set(); const METRICS = []; let mStart = 0, mErr0 = 0;
+let state = "intro", mi = -1, time = 0, challengeT = 0, challengeUsed = null, buffer = "", pos = 0, stepI = 0;
+const norm = (c) => c.toLowerCase();
+// tipos: text = digitar 'target'; seq = passos com teste do evento; chord = segurar varias teclas juntas
+const MISSIONS = [
+  { type: "text", target: "bit", title: "Ache as letras", goal: "Digite a palavra BIT", part: "matriz",
+    say: "Oi de novo! Agora é com o teclado. Digite B, I, T. A tecla que você precisa fica brilhando.",
+    explain: () => `Você apertou ${S.keys} teclas. Cada tecla fica no cruzamento de uma linha e uma coluna (veja a matriz). O controlador liga uma linha por vez, centenas de vezes por segundo, e vê qual coluna acendeu: assim ele descobre a tecla com poucos fios.`,
+    ini: { target: "casa", title: "Ache as letras", goal: "Digite a palavra CASA", say: "Olá! Agora vamos usar o teclado. Digite a palavra CASA. A tecla certa fica brilhando para te ajudar.",
+      explain: () => "Muito bem! Cada tecla tem uma letra desenhada. Quando você aperta, a letra aparece na tela, no lugar onde está o tracinho piscando." } },
+  { type: "text", target: "Oi", caseSensitive: true, title: "Maiúscula com Shift", goal: "Escreva Oi: segure SHIFT e aperte O, depois solte e aperte I", part: "shift",
+    say: "Agora a letra maiúscula. Segure SHIFT, aperte O, solte o Shift e aperte I.",
+    explain: () => "O teclado não sabe o que é maiúscula: ele só avisa \"tecla O apertada\" e \"Shift apertado\" (códigos de varredura). Quem junta os dois e escolhe a letra O maiúscula é o computador.",
+    ini: { target: "Ana", title: "Letra maiúscula", goal: "Escreva Ana: segure SHIFT, aperte A, solte e digite n, a", say: "Nomes começam com letra maiúscula. Segure a tecla SHIFT (a setinha para cima), aperte A, solte e digite o resto.",
+      explain: () => "Isso! Segurando SHIFT, a letra sai grande. É assim que se escreve nomes e o começo das frases." } },
+  { type: "seq", pre: "casax", title: "Apagar e confirmar", goal: "Apague o X com BACKSPACE e confirme com ENTER", part: "apagar",
+    steps: [{ code: "Backspace", say: "Agora aperte ENTER para confirmar." }, { code: "Enter" }],
+    say: "Ops, tem um X sobrando! Aperte BACKSPACE (Apagar) para tirar a última letra e depois ENTER.",
+    explain: () => "Backspace e Enter são teclas como as outras na matriz. Quem decide o que elas fazem é o programa: no editor, Backspace apaga; no navegador, pode voltar a página.",
+    ini: { title: "Apagar e confirmar", goal: "Aperte APAGAR (⌫) para tirar o X e depois ENTER", say: "Escreveu errado? Sem problema! A tecla APAGAR tira a última letra. Apague o X e depois aperte ENTER.",
+      explain: () => "Pronto! APAGAR corrige o que você errou, e ENTER confirma: é a tecla que envia a mensagem no WhatsApp ou faz a pesquisa no Google." } },
+  { type: "chord", codes: ["KeyQ", "KeyE", "KeyA"], title: "Teclas fantasma", goal: "Segure Q, E e A AO MESMO TEMPO e olhe a matriz", part: "fantasma",
+    say: "Agora um segredo. Segure Q, E e A juntos e olhe a matriz no canto: vai aparecer uma tecla que você não apertou!",
+    explain: () => "Apareceu o D fantasma! Q, E e A formam três cantos de um retângulo na matriz; sem diodo, a corrente dá a volta e acende o quarto canto. Por isso teclados bons têm um diodo em cada tecla: com eles, o controlador vê só as três verdadeiras.",
+    ini: { type: "seq", pre: "ola", title: "Copiar e colar", goal: "Segure CTRL e aperte C (copiar). Depois segure CTRL e aperte V (colar)",
+      steps: [{ code: "KeyC", ctrl: true, say: "Copiado! Agora segure CTRL e aperte V para colar." }, { code: "KeyV", ctrl: true }],
+      say: "Um truque que ajuda muito: copiar e colar. Segure a tecla CTRL (no canto de baixo) e aperte C.",
+      explain: () => "Copiar e colar evita digitar tudo de novo: serve para mandar um endereço, um número de telefone ou um código para outra pessoa." } },
+  { type: "text", target: "o bit gosta de teclados", timed: 30, title: "Desafio de digitação", goal: "Digite a frase em até 30 segundos", part: null,
+    say: "Último desafio! Digite a frase antes do tempo acabar. O espaço também conta!",
+    explain: () => `Você digitou a ${S.wpm} palavras por minuto, com ${S.wrong} erro(s) no total. Cada tecla vibrou em média ${(S.bounces / Math.max(1, S.keys)).toFixed(1)} vezes ao encostar, e o debounce transformou cada vibração em um toque só.`,
+    ini: { target: "bom dia", timed: 0, title: "Treino final", goal: "Digite: bom dia (o espaço é a tecla comprida)", say: "Último treino! Escreva bom dia. A tecla comprida de baixo é o ESPAÇO, que separa as palavras.",
+      explain: () => "Parabéns! Você já sabe digitar palavras, fazer maiúsculas, apagar, confirmar e copiar. Já dá para mandar mensagens sozinho!" } },
+];
+const M = () => { const m = MISSIONS[mi]; return INI() && m.ini ? { ...m, ...m.ini } : m; };
+
+// ================= HUD =================
+const dots = $("dots"); MISSIONS.forEach(() => dots.appendChild(document.createElement("b")));
+let waitingNext = false, explainAt = null;
+function say(t, more = false) { waitingNext = more; const b = $("bubble"); b.innerHTML = t + (more ? '<span class="more">Aperte ENTER para continuar ▶</span>' : ""); b.style.display = "block"; bitHop = 1; }
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 900); }
+const esc = (s) => s.replace(/ /g, "␣");
+function drawScreen() {
+  const m = M(), el = $("screen");
+  if (m.type === "text") {
+    const t = m.target;
+    el.innerHTML = `<span class="done">${t.slice(0, pos)}</span><span class="next">${esc(t[pos] || "")}</span><span class="todo">${t.slice(pos + 1)}</span>`;
+  } else el.innerHTML = `<span class="done cur">${buffer}</span>`;
+}
+function hint() {
+  for (const k of KEYS.values()) k.hint = 0;
+  if (state !== "mission") return;
+  const m = M();
+  if (m.type === "text") {
+    const ch = m.target[pos]; if (!ch) return;
+    const k = BYCHAR.get(norm(ch)); if (k) k.hint = 1;
+    if (m.caseSensitive && ch !== ch.toLowerCase()) KEYS.get("ShiftLeft").hint = 1;
+  } else if (m.type === "seq") {
+    const st = m.steps[stepI]; if (!st) return; KEYS.get(st.code).hint = 1; if (st.ctrl) KEYS.get("ControlLeft").hint = 1;
+  } else if (m.type === "chord") for (const c of m.codes) KEYS.get(c).hint = 1;
+}
+function startMission(i) {
+  mi = i; state = "mission"; pos = 0; stepI = 0; mStart = time; mErr0 = S.wrong;
+  const m = M(); buffer = m.pre || "";
+  $("mission").style.display = "block"; $("screen").style.display = "block";
+  $("mt").textContent = `Missão ${i + 1}/${MISSIONS.length}: ${m.title}`; $("mg").textContent = m.goal;
+  [...dots.children].forEach((d, j) => { d.className = j < i ? "ok" : j === i ? "now" : ""; });
+  challengeT = m.timed || 0; $("timer").style.display = challengeT ? "block" : "none";
+  say(m.say); drawScreen(); hint();
+}
+function completeMission() {
+  const m = M(); state = "explain"; SND.win(); toast("MISSÃO COMPLETA!"); burst(0, 1.6, -0.5, 0x8affc1, 18);
+  if (m.timed) { challengeUsed = m.timed - challengeT; S.wpm = Math.round((m.target.length / 5) / (challengeUsed / 60)); $("timer").style.display = "none"; }
+  else if (m.type === "text" && mi === MISSIONS.length - 1) S.wpm = Math.round((m.target.length / 5) / ((time - mStart) / 60));
+  METRICS.push({ missao: m.title, tempo: +(time - mStart).toFixed(1), erros: S.wrong - mErr0 });
+  [...dots.children][mi].className = "ok"; hint(); explainAt = time + 0.5;
+}
+function advance() { if (state !== "explain" || !waitingNext) return; waitingNext = false; if (mi + 1 < MISSIONS.length) startMission(mi + 1); else finish(); }
+function salvarMetricas() {
+  try { const k = "a3_metricas", all = JSON.parse(localStorage.getItem(k) || "[]"); all.push({ fase: 2, modo: MODE, quando: new Date().toISOString(), missoes: METRICS }); localStorage.setItem(k, JSON.stringify(all)); } catch {}
+}
+function finish() {
+  state = "end"; salvarMetricas();
+  for (const id of ["mission", "bubble", "screen", "inside", "timer"]) $(id).style.display = "none";
+  const tab = METRICS.map((r) => `<tr><td>${r.missao}</td><td>${r.tempo} s · ${r.erros} erro(s)</td></tr>`).join("");
+  const t = challengeUsed ?? 30, stars = INI() ? 3 : t <= 15 ? 3 : t <= 24 ? 2 : 1;
+  $("endCard").innerHTML = INI()
+    ? `<h1>Fase 2 completa!</h1><h2>VOCÊ APRENDEU A USAR O TECLADO</h2><div class="stars">★★★</div><table class="st">${tab}</table>
+      <ul class="learn" style="font-size:16px"><li>Cada tecla é uma <b>letra</b>; ela aparece onde o tracinho pisca.</li><li><b>Shift</b> + letra = maiúscula.</li>
+      <li><b>Apagar</b> corrige, <b>Enter</b> confirma e envia.</li><li><b>Ctrl + C</b> copia, <b>Ctrl + V</b> cola.</li></ul>
+      <a class="btn alt" style="display:inline-block;text-decoration:none" href="index.html">VOLTAR AO MENU</a>`
+    : `<h1>Fase 2 completa!</h1><h2>VOCÊ DESVENDOU O TECLADO</h2><div class="stars">${"★".repeat(stars)}<span class="off">${"★".repeat(3 - stars)}</span></div>
+      <table class="st"><tr><td>Velocidade</td><td>${S.wpm ?? "-"} palavras/min</td></tr><tr><td>Teclas apertadas</td><td>${S.keys}</td></tr><tr><td>Vibrações filtradas</td><td>${S.bounces}</td></tr>${tab}</table>
+      <ul class="learn"><li>As teclas formam uma <b>matriz</b> varrida linha por linha.</li><li>O teclado manda <b>códigos de varredura</b>; o computador decide a letra.</li>
+      <li>O contato <b>vibra</b> ao fechar; o <b>debounce</b> conta um toque só.</li><li>Sem <b>diodos</b>, três teclas em retângulo criam uma tecla <b>fantasma</b>.</li></ul>
+      <a class="btn" style="display:inline-block;text-decoration:none" href="index.html">VOLTAR AO MENU</a>`;
+  $("end").style.display = "flex"; SND.win();
+}
+
+// ================= ENTRADA =================
+function pressKey(k) {
+  k.down = true; k.v -= 6; S.keys++;
+  // contato mecanico: sinal bruto com vibracao e saida do debounce (engine/keyboard.js)
+  const raw = bounceSignal({ seed: 1 + Math.floor(Math.random() * 1e6) }), deb = debounce(raw);
+  S.lastRaw = raw; S.lastDeb = deb; S.bounces += presses(raw) - presses(deb); S.last = k;
+  SND.key(k);
+}
+function wrong(k) { S.wrong++; SND.wrong(k); const el = $("screen"); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); if (k) k.ghost = 1; }
+function onKey(e) {
+  if (state === "intro" || state === "end") return;
+  const k = KEYS.get(e.code) || (e.code === "ShiftRight" ? KEYS.get("ShiftLeft") : e.code === "ControlRight" ? KEYS.get("ControlLeft") : e.code === "NumpadEnter" ? KEYS.get("Enter") : null);
+  if (["Space", "Backspace", "Tab", "Enter"].includes(e.code) || e.ctrlKey) e.preventDefault();
+  if (e.repeat) return;
+  if (k) { held.add(k.code); pressKey(k); }
+  if (state === "explain") { if (e.code === "Enter" || e.code === "Space" || e.code === "NumpadEnter") advance(); return; }
+  if (state !== "mission") return;
+  const m = M();
+  if (m.type === "text" && e.key.length === 1) {
+    const want = m.target[pos], got = e.key;
+    if (m.caseSensitive ? got === want : norm(got) === norm(want)) {
+      pos++; S.typedChars++; burst(k ? k.x : 0, 1.2, k ? k.z : 0, 0x5ee1ff, 6);
+      if (pos >= m.target.length) { drawScreen(); completeMission(); return; }
+    } else { wrong(k); if (m.caseSensitive && norm(got) === norm(want)) say(INI() ? "Quase! Segure o SHIFT enquanto aperta a letra." : "A letra está certa, mas o Shift não: segure SHIFT junto."); }
+    drawScreen(); hint();
+  } else if (m.type === "seq") {
+    if (["ControlLeft", "ControlRight", "ShiftLeft", "ShiftRight"].includes(e.code)) return;
+    const st = m.steps[stepI];
+    if (e.code === st.code && (!st.ctrl || e.ctrlKey)) {
+      if (st.code === "Backspace") buffer = buffer.slice(0, -1);
+      if (st.code === "KeyC") toast("COPIADO!");
+      if (st.code === "KeyV") buffer += " " + buffer;
+      if (st.code === "Enter") toast("ENVIADO!");
+      ok(k); stepI++;
+      if (stepI >= m.steps.length) { drawScreen(); completeMission(); return; }
+      if (st.say) say(st.say);
+    } else wrong(k);
+    drawScreen(); hint();
+  } else if (m.type === "chord") {
+    if (m.codes.every((c) => held.has(c))) { toast("FANTASMA!"); completeMission(); }
+  }
+}
+function ok(k) { SND.ok(k || KEYS.get("Enter")); if (k) burst(k.x, 1.2, k.z, 0x8affc1, 8); }
+addEventListener("keydown", onKey);
+addEventListener("keyup", (e) => {
+  const k = KEYS.get(e.code) || (e.code === "ShiftRight" ? KEYS.get("ShiftLeft") : e.code === "ControlRight" ? KEYS.get("ControlLeft") : null);
+  if (k) { k.down = false; held.delete(k.code); }
+});
+addEventListener("blur", () => { held.clear(); for (const k of KEYS.values()) k.down = false; });
+function play(modo) {
+  MODE = modo; document.body.classList.toggle("ini", INI());
+  try { ac = new AudioContext(); } catch {}
+  $("intro").style.display = "none"; $("inside").style.display = INI() ? "none" : "block"; enquadrar(); startMission(0);
+}
+$("playIni").onclick = () => play("iniciante"); $("playCur").onclick = () => play("curioso");
+$("kopt").textContent = `Luz de fundo: LED azul (pico 465 nm) atravessando 2 mm de plástico (Beer-Lambert) dá a cor RGB(${back.map((v) => Math.round(v / m * 255)).join(", ")}). Na saída do plástico, Fresnel reflete ${(FRES * 100).toFixed(1)}% de volta.`;
+
+// ================= PAINEL "POR DENTRO" =================
+const mx = $("mx").getContext("2d"), sc = $("sc").getContext("2d");
+function ghostSet() {
+  const pressed = [...held].map((c) => KEYS.get(c)).filter(Boolean).map((k) => [k.r, k.c]);
+  const sem = MATRIX.scan(pressed), com = MATRIX_D.scan(pressed);
+  return { sem, com, ghosts: [...sem].filter((x) => !com.has(x)) };
+}
+function drawInside() {
+  const W = 424, H = 150, cw = W / 11, ch = H / 5, scanRow = Math.floor(time * 12) % 5;
+  const { sem, ghosts } = ghostSet(); mx.clearRect(0, 0, W, H);
+  mx.fillStyle = "rgba(94,225,255,.10)"; mx.fillRect(0, scanRow * ch, W, ch);
+  mx.strokeStyle = "#243a6a"; mx.lineWidth = 1;
+  for (let r = 0; r <= 5; r++) { mx.beginPath(); mx.moveTo(0, r * ch); mx.lineTo(W, r * ch); mx.stroke(); }
+  for (let c = 0; c <= 11; c++) { mx.beginPath(); mx.moveTo(c * cw, 0); mx.lineTo(c * cw, H); mx.stroke(); }
+  mx.font = "bold 13px Segoe UI"; mx.textAlign = "center"; mx.textBaseline = "middle";
+  for (const k of KEYS.values()) {
+    const id = `${k.r},${k.c}`, g = ghosts.includes(id), on = sem.has(id);
+    mx.fillStyle = g ? "#ff5a6e" : on ? "#8affc1" : "#1a2747"; mx.beginPath(); mx.arc((k.c + .5) * cw, (k.r + .5) * ch, 12, 0, 7); mx.fill();
+    mx.fillStyle = on || g ? "#04121f" : "#7f93c4"; mx.fillText(k.lab.length > 2 ? k.lab.slice(0, 2) : k.lab, (k.c + .5) * cw, (k.r + .5) * ch + 1);
+  }
+  sc.clearRect(0, 0, W, 110);
+  if (S.lastRaw) {
+    const n = S.lastRaw.length, trace = (sig, y0, col) => { sc.strokeStyle = col; sc.lineWidth = 2; sc.beginPath(); sig.forEach((v, i) => { const x = i / n * W, y = y0 - v * 30; i ? sc.lineTo(x, y) : sc.moveTo(x, y); }); sc.stroke(); };
+    trace(S.lastRaw, 45, "#ff5a6e"); trace(S.lastDeb, 100, "#8affc1");
+    sc.fillStyle = "#9fb0d8"; sc.font = "12px Segoe UI"; sc.textAlign = "left"; sc.fillText("bruto (vibra)", 4, 10); sc.fillText("com debounce", 4, 62);
+  }
+  const fant = ghosts.length ? ` · FANTASMA: ${ghosts.map((g) => [...KEYS.values()].find((k) => `${k.r},${k.c}` === g)?.lab).join(", ")}` : "";
+  $("kstats").innerHTML = `última: ${S.last ? S.last.code : "-"} (linha ${S.last ? S.last.r : "-"}, coluna ${S.last ? S.last.c : "-"})<br>toques: ${S.keys} · vibrações filtradas: ${S.bounces}${fant}`;
+  return ghosts;
+}
+
+// ================= LOOP (engine) =================
+const loop = new GameLoop({
+  fixedDt: 1 / 60,
+  fixedUpdate: (dt) => {
+    time += dt;
+    // mola de cada tecla: afunda ao apertar e volta ao soltar
+    for (const k of KEYS.values()) { const alvo = k.down ? -0.16 : 0; k.v += (180 * (alvo - k.y) - 14 * k.v) * dt; k.y += k.v * dt; }
+    fx.step(dt);
+    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= dt; if (p.life <= 0) { scene.remove(p.m); fx.bodies.splice(fx.bodies.indexOf(p.b), 1); parts.splice(i, 1); } }
+    if (state === "explain" && explainAt !== null && time >= explainAt) { explainAt = null; say(M().explain(), true); }
+    if (state === "mission" && challengeT > 0) {
+      challengeT -= dt;
+      if (challengeT <= 0) { challengeT = M().timed; pos = 0; drawScreen(); hint(); SND.wrong(); say("O tempo acabou! Vamos de novo, sem pressa no começo."); }
+      $("timer").textContent = "⏱ " + Math.max(0, challengeT).toFixed(1);
+    }
+  },
+  render: () => {
+    const pulse = 0.5 + 0.5 * Math.sin(time * 6);
+    const ghosts = state === "intro" || INI() ? [] : drawInside();
+    for (const k of KEYS.values()) {
+      k.cap.position.y = 0.62 + k.y; k.ghost = Math.max(0, k.ghost - 0.03);
+      const isGhost = ghosts.includes(`${k.r},${k.c}`);
+      k.top.emissive.copy(isGhost || k.ghost > 0 ? new THREE.Color(0xff3050) : k.hint ? new THREE.Color(0xffc030) : BACKLIGHT);
+      k.top.emissiveIntensity = isGhost ? 0.9 : k.ghost > 0 ? k.ghost : k.hint ? 0.35 + 0.45 * pulse : k.down ? 0.8 : 0.08;
+    }
+    glow.material.opacity = 0.18 + 0.08 * Math.sin(time * 1.5);
+    for (const p of parts) p.m.position.set(...p.b.pos);
+    // Bit flutua ao lado da tecla da vez
+    const alvo = [...KEYS.values()].find((k) => k.hint) || S.last;
+    const lim = INI() ? 5.3 : 6.4; if (alvo) bitTarget = [alvo.x < 0 ? Math.max(-lim, alvo.x - 1.6) : Math.min(lim, alvo.x + 1.6), alvo.z - 0.6];
+    bitHop = Math.max(0, bitHop - 0.03);
+    bit.position.x += (bitTarget[0] - bit.position.x) * 0.05; bit.position.z += (bitTarget[1] - bit.position.z) * 0.05;
+    bit.position.y = 2.3 + Math.sin(time * 2.2) * 0.12 + Math.sin(bitHop * Math.PI) * 0.5;
+    bit.lookAt(cam.position.x, bit.position.y, cam.position.z);
+    const blink = (time % 3.2) < 0.12 ? 0.15 : 1; eyes.forEach((e) => (e.scale.y = 1.4 * blink));
+    const p = bit.position.clone().add(new THREE.Vector3(0, 0.8, 0)).project(cam);
+    const bx = ((p.x + 1) / 2) * (innerWidth || 1280), by = ((1 - p.y) / 2) * (innerHeight || 720);
+    const bub = $("bubble"); const half = INI() ? 240 : 180; bub.style.left = Math.max(half, Math.min((innerWidth || 1280) - half, bx)) + "px"; bub.style.top = Math.max(250, by) + "px";
+    [...bars.children].forEach((b, i) => { b.style.height = Math.min(100, lastGains[i] * 260) + "%"; lastGains[i] *= 0.92; });
+    renderer.render(scene, cam);
+  },
+});
+function fit() { const w = innerWidth || 1280, h = innerHeight || 720; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener("resize", fit); fit();
+// Curioso deixa espaco para o painel da direita; Iniciante centraliza e aproxima o teclado.
+function enquadrar() {
+  if (INI()) { cam.position.set(0, 10.2, 8.6); cam.lookAt(0, 0, -0.2); }
+  else { cam.position.set(1.2, 12.2, 10.4); cam.lookAt(1.2, 0, 0.3); }
+}
+enquadrar();
+window.__game = { play, onKey, KEYS, S, METRICS, held, startMission, advance, get state() { return state; }, get mi() { return mi; }, get mode() { return MODE; } };
+let last = performance.now();
+(function frame(t) { loop.tick((t - last) / 1000); last = t; requestAnimationFrame(frame); })(last);
+</script></body></html>

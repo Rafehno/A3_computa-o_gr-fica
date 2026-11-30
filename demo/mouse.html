@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Fase 1 - O Mouse</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#eaf2ff;--panel:#0f1830e6;--line:#3a5288;--acc:#5ee1ff;--gold:#ffd34d}
+html,body{margin:0;height:100%;background:#0b1022;color:var(--ink);font:15px "Segoe UI",system-ui,Arial;overflow:hidden;user-select:none}
+canvas#gl{display:block}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1a2a5acc,#070b18f0);z-index:10}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px 34px;max-width:560px;text-align:center;box-shadow:0 20px 60px #0008}
+.card h1{margin:0 0 4px;font-size:34px;letter-spacing:.5px}
+.card h2{margin:0 0 16px;font-size:16px;color:var(--acc);font-weight:600}
+.card p{line-height:1.5;margin:8px 0}
+.btn{margin-top:16px;background:linear-gradient(#4fd0ff,#2a8fd6);color:#04121f;border:0;border-radius:999px;padding:12px 30px;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 6px 0 #1b5f93}
+.btn:active{transform:translateY(3px);box-shadow:0 3px 0 #1b5f93}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;text-align:left;margin:14px auto 0;max-width:380px;font-size:14px}
+.kbd{background:#1d2b52;border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-family:Consolas,monospace;white-space:nowrap}
+#mission{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 18px;min-width:340px;text-align:center;display:none}
+#mission .t{font-weight:700;font-size:17px}#mission .g{font-size:13px;opacity:.85;margin-top:2px}
+#mission .bar{height:8px;background:#1b2747;border-radius:9px;margin-top:8px;overflow:hidden}
+#mission .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5ee1ff,#8affc1);transition:width .2s}
+#dots{display:flex;gap:6px;justify-content:center;margin-top:8px}#dots b{width:10px;height:10px;border-radius:50%;background:#2a3a66}#dots b.ok{background:#8affc1}#dots b.now{background:var(--acc);box-shadow:0 0 8px var(--acc)}
+#timer{position:fixed;top:16px;right:18px;font-size:26px;font-weight:800;color:var(--gold);display:none;text-shadow:0 2px 6px #000}
+#bubble{position:fixed;transform:translate(-50%,-100%);background:#fff;color:#14203d;border-radius:14px;padding:10px 14px;max-width:300px;font-size:14px;line-height:1.4;box-shadow:0 8px 24px #0007;display:none;pointer-events:none}
+#bubble:after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+#bubble .more{display:block;margin-top:6px;font-size:12px;color:#2a8fd6;font-weight:700}
+#sensor{position:fixed;right:14px;bottom:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;width:200px;font-size:12px;display:none}
+#sensor canvas{width:180px;height:120px;border-radius:8px;image-rendering:pixelated;display:block;margin:4px 0 6px;background:#000}
+#sensor .k{font-family:Consolas,monospace;color:var(--acc)}
+#bars{display:flex;gap:3px;align-items:flex-end;height:26px;margin-top:4px}#bars div{flex:1;background:#5ee1ff;min-height:2px;border-radius:2px}
+.tag{position:fixed;transform:translate(-50%,-100%);background:#ffd34d;color:#2a1e00;font-weight:700;border-radius:8px;padding:4px 9px;font-size:12px;white-space:nowrap;pointer-events:none;display:none;box-shadow:0 4px 12px #0006}
+#toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.6);font-size:40px;font-weight:900;color:var(--gold);text-shadow:0 4px 0 #8a5a00,0 8px 20px #000;opacity:0;transition:all .25s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.stars{font-size:48px;color:var(--gold);letter-spacing:6px;margin:6px 0}
+.stars .off{color:#33405f}
+table.st{margin:10px auto;border-collapse:collapse;font-size:14px}table.st td{padding:3px 10px;text-align:left}table.st td:last-child{color:var(--acc);font-family:Consolas,monospace;text-align:right}
+ul.learn{text-align:left;font-size:14px;line-height:1.5;padding-left:20px}
+.modes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn.alt{background:linear-gradient(#ffe07a,#f0b429);box-shadow:0 6px 0 #9a6a00}
+.mdesc{font-size:12.5px;opacity:.8;max-width:200px;margin:6px auto 0}
+.back{display:inline-block;margin-top:14px;color:var(--acc);font-size:13px}
+body.ini #bubble{font-size:20px;max-width:420px;padding:14px 18px}
+body.ini #mission .t{font-size:22px}body.ini #mission .g{font-size:17px}
+body.ini .tag{font-size:16px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head><body>
+<div id="intro" class="overlay"><div class="card">
+  <h1>Periféricos: a Aventura</h1>
+  <h2>FASE 1: O MOUSE</h2>
+  <p>O Bit vai te mostrar como um mouse funciona por dentro, enquanto você usa o seu próprio mouse para jogar.</p>
+  <div class="keys">
+    <span class="kbd">mexer o mouse</span><span>move o mouse do jogo</span>
+    <span class="kbd">clique esq / dir</span><span>aperta os botões</span>
+    <span class="kbd">roda</span><span>gira a roda</span>
+    <span class="kbd">segurar Espaço</span><span>levanta o mouse</span>
+    <span class="kbd">1 2 3 4</span><span>muda o DPI (400 a 3200)</span>
+    <span class="kbd">Esc</span><span>pausa</span>
+  </div>
+  <div class="modes">
+    <div><button class="btn alt" id="playIni">MODO INICIANTE</button><div class="mdesc">Letras grandes, sem pressa. Para quem está começando.</div></div>
+    <div><button class="btn" id="playCur">MODO CURIOSO</button><div class="mdesc">Mostra como cada peça funciona por dentro.</div></div>
+  </div>
+  <a class="back" href="index.html">← voltar ao menu</a>
+</div></div>
+<div id="pause" class="overlay" style="display:none"><div class="card"><h1>Pausado</h1><p>Clique para continuar.</p></div></div>
+<div id="end" class="overlay" style="display:none"><div class="card" id="endCard"></div></div>
+<div id="mission"><div class="t" id="mt"></div><div class="g" id="mg"></div><div class="bar"><i id="mb"></i></div><div id="dots"></div></div>
+<div id="timer"></div>
+<div id="bubble"></div>
+<div id="toast"></div>
+<div id="sensor">
+  <b>O que o sensor vê</b>
+  <canvas id="sv" width="90" height="60"></canvas>
+  <div class="k" id="sstats"></div>
+  <div style="margin-top:6px">Áudio octa (8 canais):</div><div id="bars"></div>
+  <div style="margin-top:6px;opacity:.8" id="sopt"></div>
+</div>
+<div class="tag" id="tag"></div>
+<script type="module">
+import * as THREE from "three";
+import { GameLoop } from "../engine/loop.js";
+import { World } from "../engine/physics.js";
+import { octaGains, SPEAKERS } from "../engine/audio.js";
+import { fresnel } from "../engine/optics.js";
+
+const $ = (id) => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// ================= CENA =================
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.domElement.id = "gl";
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1022); scene.fog = new THREE.Fog(0x0b1022, 18, 34);
+const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+scene.add(new THREE.HemisphereLight(0xcfe2ff, 0x241c40, 1.0));
+const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(-4, 10, 5); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10 }); scene.add(sun);
+const rim = new THREE.DirectionalLight(0x7fb8ff, 1.2); rim.position.set(5, 4, -6); scene.add(rim);
+
+const desk = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x161d3a, roughness: .95 }));
+desk.rotation.x = -Math.PI / 2; desk.receiveShadow = true; scene.add(desk);
+
+// tapete com textura (tambem e o que o sensor "fotografa")
+const PAD = { w: 12, d: 8, top: 0.08 };
+const padTex = (() => {
+  const c = document.createElement("canvas"); c.width = 768; c.height = 512; const g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 768, 512); gr.addColorStop(0, "#2b2a6e"); gr.addColorStop(1, "#14506e");
+  g.fillStyle = gr; g.fillRect(0, 0, 768, 512);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .05})`; g.fillRect(Math.random() * 768, Math.random() * 512, 2, 2); }
+  g.strokeStyle = "rgba(120,200,255,.10)"; g.lineWidth = 1;
+  for (let x = 0; x < 768; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
+  for (let y = 0; y < 512; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(768, y); g.stroke(); }
+  g.strokeStyle = "#5ee1ff"; g.lineWidth = 6; g.strokeRect(8, 8, 752, 496);
+  g.font = "bold 40px Segoe UI"; g.fillStyle = "rgba(255,255,255,.12)"; g.fillText("BIT LABS", 560, 480);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+})();
+const padSide = new THREE.MeshStandardMaterial({ color: 0x1a2148 });
+const pad = new THREE.Mesh(new THREE.BoxGeometry(PAD.w, PAD.top, PAD.d),
+  [padSide, padSide, new THREE.MeshStandardMaterial({ map: padTex, roughness: .9 }), padSide, padSide, padSide]);
+pad.position.y = PAD.top / 2; pad.receiveShadow = true; scene.add(pad);
+
+// ================= MOUSE (casco deformado de uma esfera) =================
+// Mapeia um ponto da esfera unitaria para o formato de mouse:
+// frente (-z) mais estreita e baixa, traseira mais alta, base achatada.
+function shape(x, y, z) {
+  const taper = 1 - 0.2 * Math.max(0, -z);
+  const nx = x * 0.62 * taper;
+  const ny = y > 0 ? y * 0.44 * (1 + 0.16 * z) : y * 0.05;
+  return [nx, ny + 0.06, z];
+}
+function shaped(geo, r = 1) {
+  const p = geo.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.set(p.getX(i), p.getY(i), p.getZ(i)).normalize().multiplyScalar(r);
+    const [x, y, z] = shape(v.x, v.y, v.z); p.setXYZ(i, x, y, z);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+const MSCALE = 1.5;
+const mouse = new THREE.Group(); mouse.scale.setScalar(MSCALE); scene.add(mouse);
+const tilt = new THREE.Group(); mouse.add(tilt);
+const shellMat = new THREE.MeshPhysicalMaterial({ color: 0xf4f7ff, roughness: .28, clearcoat: 1, clearcoatRoughness: .2 });
+const shell = new THREE.Mesh(shaped(new THREE.SphereGeometry(1, 72, 48)), shellMat);
+shell.castShadow = true; tilt.add(shell);
+// botoes: fatias da mesma superficie, um pouco acima do casco
+const F = 1.5 * Math.PI, GAP = 0.07, BW = 0.95;
+function makeButton(phiStart, color) {
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(shaped(new THREE.SphereGeometry(1, 40, 24, phiStart, BW, 0.04, 1.15), 1.012),
+    new THREE.MeshPhysicalMaterial({ color, roughness: .3, clearcoat: 1, emissive: 0x000000 }));
+  m.castShadow = true; g.add(m); tilt.add(g); g.userData = { mesh: m, press: 0 }; return g;
+}
+const btnL = makeButton(F + GAP, 0x9fb4e0), btnR = makeButton(F - GAP - BW, 0x9fb4e0);
+// roda
+const wheelPivot = new THREE.Group(); {
+  const [, wy, wz] = shape(0, Math.cos(0.72), -Math.sin(0.72)); wheelPivot.position.set(0, wy + 0.015, wz);
+}
+const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.075, 28), new THREE.MeshStandardMaterial({ color: 0x2b3554, roughness: .6, emissive: 0x000000 }));
+wheel.rotation.z = Math.PI / 2; wheel.userData = { press: 0 }; wheelPivot.add(wheel);
+const wheelRib = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.012, 6, 28), new THREE.MeshStandardMaterial({ color: 0x5ee1ff, emissive: 0x2299bb }));
+wheelRib.rotation.y = Math.PI / 2; wheelPivot.add(wheelRib); tilt.add(wheelPivot);
+// faixa de LED na base
+const ledBand = new THREE.Mesh(shaped(new THREE.SphereGeometry(1, 72, 2, 0, Math.PI * 2, 1.52, 0.06), 1.02),
+  new THREE.MeshStandardMaterial({ color: 0x5ee1ff, emissive: 0x5ee1ff, emissiveIntensity: 1.4 }));
+tilt.add(ledBand);
+// fio
+const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0, 0.12, -1.0), new THREE.Vector3(0, 0.08, -1.5), new THREE.Vector3(0.3, 0.03, -2.4), new THREE.Vector3(-0.2, 0.03, -3.6)]), 40, 0.035, 8),
+  new THREE.MeshStandardMaterial({ color: 0x23293f, roughness: .7 }));
+cable.castShadow = true; tilt.add(cable);
+// LED do sensor: luz vermelha sob o mouse + mancha no tapete
+const sensorLight = new THREE.PointLight(0xff3030, 2, 2.2); sensorLight.position.set(0, 0.05, 0.25); tilt.add(sensorLight);
+const sensorSpot = new THREE.Mesh(new THREE.CircleGeometry(0.28, 32), new THREE.MeshBasicMaterial({ color: 0xff4040, transparent: true, opacity: .5, depthWrite: false }));
+sensorSpot.rotation.x = -Math.PI / 2; scene.add(sensorSpot);
+
+// ================= BIT, o robo guia =================
+const bit = new THREE.Group(); scene.add(bit);
+const white = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .25, clearcoat: 1 });
+const bitBody = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 24), white); bitBody.scale.set(1, 1.08, 1); bitBody.castShadow = true; bit.add(bitBody);
+const visor = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 24), new THREE.MeshStandardMaterial({ color: 0x0a1230, roughness: .2, metalness: .3 }));
+visor.scale.set(0.86, 0.62, 0.55); visor.position.set(0, 0.06, 0.17); bit.add(visor);
+const eyeMat = new THREE.MeshBasicMaterial({ color: 0x5ee1ff });
+const eyes = [-0.12, 0.12].map((x) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), eyeMat); e.scale.set(1, 1.4, .4); e.position.set(x, 0.08, 0.4); bit.add(e); return e; });
+const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.25), white); ant.position.y = 0.55; bit.add(ant);
+const antBall = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd34d })); antBall.position.y = 0.7; bit.add(antBall);
+const ring = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.03, 8, 32), new THREE.MeshBasicMaterial({ color: 0x5ee1ff, transparent: true, opacity: .7 }));
+ring.rotation.x = Math.PI / 2; ring.position.y = -0.55; bit.add(ring);
+bit.position.set(-3, 1.6, 1);
+let bitHop = 0;
+
+// ================= ESTADO =================
+const S = { x: 0, z: 0.5, vx: 0, vz: 0, dpi: 800, countsX: 0, countsY: 0, total: 0, ignored: 0, clicks: 0, wrong: 0, pulses: 0, recent: [] };
+const DPIS = [400, 800, 1600, 3200];
+let MODE = new URLSearchParams(location.search).get("modo") === "iniciante" ? "iniciante" : "curioso";
+const INI = () => MODE === "iniciante";
+const METRICS = []; let mStart = 0, mErr0 = 0;
+let state = "intro", mi = -1, lockedOnce = false, spaceHeld = false, time = 0;
+
+// fisica da engine: altura do mouse (levantar) e particulas
+const liftWorld = new World({ iterations: 6, floorY: 0 });
+const lift = liftWorld.addSphere({ pos: [0, 0.05, 0], r: 0.05, mass: 1, restitution: 0.35 });
+const liftH = () => Math.max(0, lift.pos[1] - 0.05);
+const LIFT_OFF = 0.12;
+const fx = new World({ iterations: 4, floorY: PAD.top });
+const parts = [];
+const partGeo = new THREE.SphereGeometry(1, 10, 8);
+function burst(x, y, z, color = 0xffd34d, n = 10) {
+  for (let i = 0; i < n; i++) {
+    const r = rand(0.05, 0.1);
+    const b = fx.addSphere({ pos: [x, y, z], vel: [rand(-3, 3), rand(3, 6), rand(-3, 3)], r, mass: r, restitution: 0.55 });
+    const m = new THREE.Mesh(partGeo, new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .6 }));
+    m.scale.setScalar(r); scene.add(m); parts.push({ b, m, life: 2.2 });
+  }
+}
+
+// ================= AUDIO =================
+let ac = null; const lastGains = new Array(8).fill(0);
+const bars = $("bars"); for (let i = 0; i < 8; i++) bars.appendChild(document.createElement("div"));
+const LISTENER = [0, 6, 9];
+function sfx(notes, { type = "triangle", dur = 0.12, vol = 0.22, at = [S.x, 0.5, S.z] } = {}) {
+  const g = octaGains(LISTENER, at, { p: 2, refDist: 6 });
+  g.forEach((v, i) => (lastGains[i] = Math.max(lastGains[i], v)));
+  if (!ac) return;
+  const sum = g.reduce((a, b) => a + b, 0) || 1;
+  const pan = Math.max(-1, Math.min(1, g.reduce((a, v, i) => a + v * Math.sign(SPEAKERS[i][0]), 0) / sum));
+  notes.forEach((f, k) => {
+    const t0 = ac.currentTime + k * dur * 0.8;
+    const o = ac.createOscillator(), e = ac.createGain(), p = ac.createStereoPanner();
+    o.type = type; o.frequency.value = f; p.pan.value = pan;
+    e.gain.setValueAtTime(vol, t0); e.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(e).connect(p).connect(ac.destination); o.start(t0); o.stop(t0 + dur);
+  });
+}
+const SND = {
+  coin: () => sfx([988, 1319], { dur: 0.09 }),
+  click: () => sfx([1800], { type: "square", dur: 0.025, vol: .15 }),
+  tick: () => sfx([700], { type: "square", dur: 0.015, vol: .1 }),
+  wrong: () => sfx([220, 180], { type: "sawtooth", dur: 0.12, vol: .12 }),
+  win: () => sfx([523, 659, 784, 1047], { dur: 0.14 }),
+  pop: (at) => sfx([660, 990], { dur: 0.08, at }),
+};
+
+// ================= OBJETOS DO JOGO =================
+const items = []; // {kind, mesh, x, z, ...}
+const coinGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.08, 32);
+const coinMat = new THREE.MeshStandardMaterial({ color: 0xffd34d, metalness: .7, roughness: .25, emissive: 0x6a4a00 });
+function addCoin(x, z) {
+  const m = new THREE.Mesh(coinGeo, coinMat); m.rotation.x = Math.PI / 2; m.castShadow = true;
+  const g = new THREE.Group(); g.add(m); g.position.set(x, 0.9, z); scene.add(g);
+  items.push({ kind: "coin", mesh: g, x, z, ph: Math.random() * 6 });
+}
+function textSprite(txt, bg) {
+  const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+  g.fillStyle = bg; g.beginPath(); g.arc(64, 64, 56, 0, 7); g.fill(); g.lineWidth = 8; g.strokeStyle = "#fff"; g.stroke();
+  g.fillStyle = "#fff"; g.font = "bold 64px Segoe UI"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, 64, 68);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) })); s.scale.setScalar(0.9); return s;
+}
+function addTarget(x, z, btn) {
+  const color = btn === 0 ? 0xff5a6e : 0x4f8dff;
+  const g = new THREE.Group(); g.position.set(x, PAD.top, z);
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.05, 40), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: .25, transparent: true, opacity: .85 }));
+  disc.position.y = 0.03; g.add(disc);
+  const sp = textSprite(btn === 0 ? "E" : "D", btn === 0 ? "#ff5a6e" : "#4f8dff"); sp.position.y = 2.0; g.add(sp);
+  scene.add(g); items.push({ kind: "target", mesh: g, disc, sp, x, z, btn });
+}
+let tower = null;
+function addTower(x, z) {
+  const g = new THREE.Group(); g.position.set(x, PAD.top, z);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 1, 24), new THREE.MeshStandardMaterial({ color: 0x5ee1ff, emissive: 0x1a6680, roughness: .4 }));
+  col.castShadow = true; g.add(col);
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.4), new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xaa7a00, metalness: .5 }));
+  g.add(star); scene.add(g); tower = { g, col, star, p: 0, shown: 0, x, z, got: false };
+}
+function clearItems() {
+  for (const it of items) scene.remove(it.mesh); items.length = 0;
+  if (tower) { scene.remove(tower.g); tower = null; }
+}
+
+// ================= MISSOES =================
+let challengeT = 0, challengeBest = null;
+const MISSIONS = [
+  {
+    title: "Mova o mouse", goal: "Leve o mouse até as 5 moedas", part: "sensor",
+    ini: { title: "Mexa a mão, a seta anda", goal: "Arraste o mouse na mesa até cada moeda",
+      say: "Olá! Eu sou o Bit. Arraste o mouse devagar em cima da mesa. Ele anda junto com a sua mão!",
+      explain: () => "Muito bem! Tudo o que a sua mão faz com o mouse na mesa, a seta faz na tela. Não precisa apertar nada para andar." },
+    start() { clearItems(); [[-4, -1.6], [4, -1.6], [-4, 2], [4, 2], [0, -2.4]].forEach(([x, z]) => addCoin(x, z)); this.n = 5;
+      say("Oi! Eu sou o Bit! Mexa o SEU mouse de verdade: o mouse do jogo vai junto. Pegue as moedas!"); },
+    progress() { return 1 - items.filter((i) => i.kind === "coin").length / this.n; },
+    explain: () => `Você andou ${S.total} contagens! Embaixo do mouse tem um LED e uma câmera minúscula. Ela tira milhares de fotos do tapete por segundo e compara uma com a outra para saber quanto você moveu. Veja o quadro "O que o sensor vê".`,
+  },
+  {
+    title: "Aperte os botões", goal: "Pare em cima do alvo e clique com o botão certo: E = esquerdo, D = direito", part: "botões",
+    ini: { title: "Clicar", goal: "Pare em cima do alvo e aperte o botão da letra: E = esquerdo, D = direito",
+      say: "Agora vamos clicar. Pare em cima de um círculo e aperte o botão do mouse que tem a mesma letra.",
+      explain: () => "Ótimo! O botão ESQUERDO é o que você vai usar quase sempre: para abrir, escolher e confirmar. O DIREITO mostra mais opções." },
+    start() { clearItems(); addTarget(-3.5, 0.5, 0); addTarget(3.5, 0.5, 2); addTarget(0, -2, 0); addTarget(0, 2.2, 2); this.n = 4;
+      say("Agora os botões! Vá até um alvo e clique com o botão da cor certa."); },
+    progress() { return 1 - items.filter((i) => i.kind === "target").length / this.n; },
+    explain: () => `Embaixo de cada botão existe uma microchave. Quando você aperta, ela faz "click" e fecha um contato elétrico: o computador recebe "botão apertado". Você clicou ${S.clicks} vezes${S.wrong ? ` (e errou ${S.wrong}, sem problema!)` : ""}.`,
+  },
+  {
+    title: "Gire a roda", goal: "Role a roda PARA CIMA para levantar a torre e pegar a estrela", part: "roda",
+    ini: { title: "Rolar a página", goal: "Gire a rodinha do meio com o dedo, para cima",
+      say: "Está vendo a rodinha no meio do mouse? Gire ela para cima com o dedo, sem pressa.",
+      explain: () => "Isso! A rodinha serve para subir e descer páginas compridas, como uma notícia ou uma conversa no WhatsApp." },
+    start() { clearItems(); addTower(3, -0.5); S.pulses = 0; say("Está vendo a torre? Role a roda do mouse para cima para levantar a estrela!"); },
+    progress() { return tower ? tower.p : 1; },
+    explain: () => `A roda tem um disco com furinhos e um sensor de luz (encoder). Cada "tec" que você sente é um pulso enviado ao computador. Você mandou ${S.pulses} pulsos!`,
+  },
+  {
+    title: "Levante o mouse", goal: "Segure ESPAÇO e mexa o mouse com ele no ar", part: "sensor",
+    ini: { title: "Acabou a mesa?", goal: "Segure a barra de ESPAÇO e mexa o mouse: no ar ele não anda",
+      say: "Quando o mouse chega na beira da mesa, é só levantar e colocar de volta no meio. Segure ESPAÇO para levantar e mexa.",
+      explain: () => "Viu? Com o mouse no ar, a seta fica parada. Então pode levantar e trazer o mouse de volta sem medo." },
+    start() { clearItems(); S.ignored = 0; say("Agora um segredo: segure ESPAÇO para levantar o mouse e tente mexer..."); },
+    progress() { return Math.min(1, S.ignored / 150); },
+    explain: () => `Viu? No ar o mouse não anda! O sensor só enxerga o tapete de pertinho. Longe demais, a câmera perde o foco e para de contar (${S.ignored} contagens ignoradas). É por isso que levantamos o mouse para reposicionar sem mover o cursor.`,
+  },
+  {
+    title: "Desafio relâmpago", goal: "Pegue 6 moedas em 25 s. Dica: DPI alto = mouse mais rápido (teclas 1 a 4)", part: null, timed: true,
+    ini: { title: "Treino final", goal: "Pegue as 6 moedas no seu ritmo, sem relógio",
+      say: "Último treino! Pegue as 6 moedas com calma. Aqui não tem relógio.",
+      explain: () => "Parabéns! Você já sabe mexer, clicar, rolar e reposicionar o mouse. Isso é tudo o que precisa para usar o computador." },
+    start() { clearItems(); challengeT = 25; spawnChallenge(); $("timer").style.display = INI() ? "none" : "block"; this.n = 6;
+      if (INI()) return;
+      say("Último desafio! Pegue 6 moedas antes do tempo acabar. Aumente o DPI para ir mais rápido!"); },
+    progress() { return 1 - items.filter((i) => i.kind === "coin").length / this.n; },
+    explain: () => `Mandou bem! DPI é quantos pontos o sensor conta por polegada. Com DPI maior, o mesmo gesto da sua mão move mais o cursor. Você terminou com ${S.dpi} DPI.`,
+  },
+];
+function spawnChallenge() {
+  for (const it of items) scene.remove(it.mesh); items.length = 0;
+  for (let i = 0; i < 6; i++) {
+    let x, z; do { x = rand(-4.5, 4.5); z = rand(-2.4, 2.4); } while (Math.hypot(x - S.x, z - S.z) < 2.5);
+    addCoin(x, z);
+  }
+}
+
+// ================= HUD =================
+const dots = $("dots"); MISSIONS.forEach(() => dots.appendChild(document.createElement("b")));
+function hudMission() {
+  const m = MISSIONS[mi]; $("mission").style.display = "block";
+  const tx = INI() && m.ini ? m.ini : m;
+  $("mt").textContent = `Missão ${mi + 1}/${MISSIONS.length}: ${tx.title}`; $("mg").textContent = tx.goal;
+  [...dots.children].forEach((d, i) => { d.className = i < mi ? "ok" : i === mi ? "now" : ""; });
+}
+let waitingNext = false, explainAt = null;
+function say(t, more = false) {
+  waitingNext = more; const b = $("bubble");
+  b.innerHTML = t + (more ? '<span class="more">Clique para continuar ▶</span>' : ""); b.style.display = "block"; bitHop = 1;
+}
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 900); }
+
+// No modo Iniciante, a fala de abertura, o titulo e a explicacao vem do bloco "ini".
+function startMission(i) {
+  mi = i; state = "mission"; mStart = time; mErr0 = S.wrong; hudMission(); MISSIONS[i].start();
+  if (INI() && MISSIONS[i].ini) say(MISSIONS[i].ini.say);
+}
+function completeMission() {
+  const m = MISSIONS[mi]; state = "explain"; SND.win(); toast("MISSÃO COMPLETA!");
+  burst(S.x, 1.2, S.z, 0x8affc1, 16);
+  if (m.timed) { challengeBest = 25 - challengeT; $("timer").style.display = "none"; }
+  METRICS.push({ missao: (INI() && m.ini ? m.ini : m).title, tempo: +(time - mStart).toFixed(1), erros: S.wrong - mErr0 });
+  $("mb").style.width = "100%"; [...dots.children][mi].className = "ok";
+  explainAt = time + 0.5;
+}
+function advance() {
+  if (state !== "explain" || !waitingNext) return;
+  waitingNext = false;
+  if (mi + 1 < MISSIONS.length) startMission(mi + 1); else finish();
+}
+function finish() {
+  state = "end"; clearItems(); $("mission").style.display = "none"; $("bubble").style.display = "none"; $("sensor").style.display = "none";
+  document.exitPointerLock?.();
+  const t = challengeBest ?? 25, stars = t <= 10 ? 3 : t <= 16 ? 2 : 1;
+  salvarMetricas(1);
+  const tab = METRICS.map((r) => `<tr><td>${r.missao}</td><td>${r.tempo} s · ${r.erros} erro(s)</td></tr>`).join("");
+  if (INI()) {
+    $("endCard").innerHTML = `<h1>Fase 1 completa!</h1><h2>VOCÊ APRENDEU A USAR O MOUSE</h2>
+    <div class="stars">★★★</div><table class="st">${tab}</table>
+    <ul class="learn" style="font-size:16px"><li><b>Mexer</b> o mouse na mesa move a seta.</li><li><b>Botão esquerdo</b>: abrir e escolher. <b>Direito</b>: mais opções.</li>
+    <li>A <b>rodinha</b> sobe e desce a página.</li><li>Acabou a mesa? <b>Levante</b> e coloque no meio.</li></ul>
+    <button class="btn alt" onclick="location.href='teclado.html?modo=iniciante'">PRÓXIMA FASE: TECLADO ▶</button><br><a class="back" href="index.html">menu</a>`;
+    $("end").style.display = "flex"; SND.win(); return;
+  }
+  $("endCard").innerHTML = `<h1>Fase 1 completa!</h1><h2>VOCÊ DOMINOU O MOUSE</h2>
+    <div class="stars">${"★".repeat(stars)}<span class="off">${"★".repeat(3 - stars)}</span></div>
+    <table class="st"><tr><td>Tempo no desafio</td><td>${t.toFixed(1)} s</td></tr>
+    <tr><td>Contagens do sensor</td><td>${S.total}</td></tr><tr><td>Cliques</td><td>${S.clicks}</td></tr>
+    <tr><td>Pulsos da roda</td><td>${S.pulses}</td></tr><tr><td>DPI final</td><td>${S.dpi}</td></tr></table>
+    <ul class="learn"><li>O <b>sensor óptico</b> fotografa o tapete e compara as fotos.</li>
+    <li>Cada <b>botão</b> tem uma microchave que fecha um contato.</li>
+    <li>A <b>roda</b> manda pulsos por um encoder.</li>
+    <li>Longe do tapete, o sensor <b>perde o foco</b>.</li><li><b>DPI</b> é a sensibilidade: contagens por polegada.</li></ul>
+    <table class="st">${tab}</table>
+    <button class="btn" onclick="location.href='teclado.html?modo=curioso'">PRÓXIMA FASE: TECLADO ▶</button><br><a class="back" href="index.html">menu</a>`;
+  $("end").style.display = "flex"; SND.win();
+}
+
+// ================= ENTRADA =================
+const canvas = renderer.domElement;
+// Guarda tempo e erros de cada missao (objetivo e) no navegador, para comparar os modos.
+function salvarMetricas(fase) {
+  try {
+    const k = "a3_metricas", todas = JSON.parse(localStorage.getItem(k) || "[]");
+    todas.push({ fase, modo: MODE, quando: new Date().toISOString(), missoes: METRICS });
+    localStorage.setItem(k, JSON.stringify(todas));
+  } catch {}
+}
+function play(modo) {
+  MODE = modo; document.body.classList.toggle("ini", INI());
+  try { ac = new AudioContext(); } catch {}
+  $("intro").style.display = "none"; $("sensor").style.display = INI() ? "none" : "block";
+  try { canvas.requestPointerLock?.(); } catch {}
+  startMission(0);
+}
+$("playIni").onclick = () => play("iniciante");
+$("playCur").onclick = () => play("curioso");
+document.addEventListener("pointerlockchange", () => {
+  if (document.pointerLockElement) { lockedOnce = true; $("pause").style.display = "none"; }
+  else if (lockedOnce && (state === "mission" || state === "explain")) $("pause").style.display = "flex";
+});
+$("pause").onclick = () => { try { canvas.requestPointerLock(); } catch {} $("pause").style.display = "none"; };
+
+function onMove(dx, dy) {
+  if (state !== "mission" && state !== "explain") return;
+  if (liftH() > LIFT_OFF) { S.ignored += Math.abs(dx) + Math.abs(dy); return; }
+  S.countsX += dx; S.countsY += dy; S.total += Math.abs(dx) + Math.abs(dy);
+  const k = 0.011 * (S.dpi / 800) * (INI() ? 0.75 : 1);
+  const nx = Math.max(-PAD.w / 2 + 1.1, Math.min(PAD.w / 2 - 1.1, S.x + dx * k));
+  const nz = Math.max(-PAD.d / 2 + 1.6, Math.min(PAD.d / 2 - 1.6, S.z + dy * k));
+  S.vx += nx - S.x; S.vz += nz - S.z; S.x = nx; S.z = nz;
+  S.recent.push([performance.now(), Math.abs(dx) + Math.abs(dy)]);
+}
+addEventListener("mousemove", (e) => onMove(e.movementX || 0, e.movementY || 0));
+function press(button, down) {
+  const b = button === 0 ? btnL : button === 2 ? btnR : null;
+  if (b) b.userData.press = down ? 1 : 0;
+  if (button === 1) wheel.userData.press = down ? 1 : 0;
+  if (!down) return;
+  if (state === "explain") { advance(); return; }
+  if (state !== "mission") return;
+  SND.click(); S.clicks++;
+  if (MISSIONS[mi].title === "Aperte os botões") {
+    const t = items.find((i) => i.kind === "target" && Math.hypot(i.x - S.x, i.z - S.z) < (INI() ? 1.5 : 1.1));
+    if (!t) { say("Primeiro pare o mouse em cima de um alvo!"); return; }
+    if (t.btn === button) {
+      scene.remove(t.mesh); items.splice(items.indexOf(t), 1); burst(t.x, 0.6, t.z, t.btn === 0 ? 0xff5a6e : 0x4f8dff, 14);
+      SND.pop([t.x, .5, t.z]); toast(button === 0 ? "ESQUERDO!" : "DIREITO!");
+      say(button === 0 ? "Isso! Clique esquerdo: o mais usado, para selecionar." : "Isso! Clique direito: abre menus de opções.");
+    } else { S.wrong++; SND.wrong(); say(`Ops! Esse alvo pede o botão ${t.btn === 0 ? "ESQUERDO (E)" : "DIREITO (D)"}.`); }
+  }
+}
+addEventListener("mousedown", (e) => { if (e.target.closest?.(".overlay")) return; press(e.button, true); });
+addEventListener("mouseup", (e) => press(e.button, false));
+addEventListener("contextmenu", (e) => e.preventDefault());
+let wheelAngle = 0;
+addEventListener("wheel", (e) => {
+  if (state !== "mission" && state !== "explain") return;
+  const dir = e.deltaY < 0 ? 1 : -1; wheelAngle -= dir * (Math.PI / 10); S.pulses++; SND.tick();
+  if (tower && state === "mission") tower.p = Math.max(0, Math.min(1, tower.p + dir * 0.085));
+}, { passive: true });
+addEventListener("keydown", (e) => {
+  if (e.code === "Space") { e.preventDefault(); if (state === "explain" && waitingNext) { advance(); return; } spaceHeld = true; }
+  if (e.code === "Enter") advance();
+  const i = Number(e.key) - 1; if (i >= 0 && i < 4) { S.dpi = DPIS[i]; toast(S.dpi + " DPI"); SND.tick(); }
+});
+addEventListener("keyup", (e) => { if (e.code === "Space") spaceHeld = false; });
+
+// ================= "O QUE O SENSOR VE" =================
+const sv = $("sv").getContext("2d"); sv.imageSmoothingEnabled = false;
+const fib = document.createElement("canvas"); fib.width = fib.height = 512; {
+  const g = fib.getContext("2d"); g.fillStyle = "#3a3570"; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 2600; i++) { // fibras do tecido
+    const x = Math.random() * 512, y = Math.random() * 512, a = Math.random() * Math.PI, l = 6 + Math.random() * 18;
+    g.strokeStyle = `hsla(${200 + Math.random() * 80},70%,${30 + Math.random() * 50}%,.8)`; g.lineWidth = 1 + Math.random() * 2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+  }
+}
+function drawSensor(lifted) {
+  const ww = 30, hh = 20;
+  const u = (((S.countsX * 0.5) % 480) + 480) % 480, v = (((S.countsY * 0.5) % 490) + 490) % 490;
+  sv.filter = lifted ? "blur(3px) brightness(.35)" : "none";
+  sv.drawImage(fib, u, v, ww, hh, 0, 0, 90, 60);
+  sv.filter = "none"; sv.fillStyle = "rgba(255,40,40,.18)"; sv.fillRect(0, 0, 90, 60);
+  if (lifted) { sv.fillStyle = "#fff"; sv.font = "bold 10px Segoe UI"; sv.fillText("SEM FOCO", 22, 34); }
+}
+$("sopt").textContent = `Luz do LED a 30° no tapete (n≈1,5): Fresnel reflete ${(fresnel(Math.cos(Math.PI / 6), 1, 1.5) * 100).toFixed(1)}%. O resto volta difuso e forma a textura que a câmera compara.`;
+
+// ================= LOOP (engine) =================
+const tagEl = $("tag");
+const anchors = { sensor: [0, 0.02, 0.3, "Sensor óptico"], "botões": [0, 0.5, -0.5, "Botões"], roda: [0, 0.45, -0.68, "Roda (encoder)"] };
+function project(v3) { const p = v3.clone().project(cam); return [((p.x + 1) / 2) * (innerWidth || 1280), ((1 - p.y) / 2) * (innerHeight || 720)]; }
+
+const loop = new GameLoop({
+  fixedDt: 1 / 60,
+  fixedUpdate: (dt) => {
+    time += dt;
+    // levantar: mola segura o mouse no ar enquanto Espaco esta apertado; solto, cai pela gravidade da engine
+    if (spaceHeld && (state === "mission" || state === "explain")) { const h = liftH(); lift.vel[1] += (9.81 + 40 * (0.35 - h) - 6 * lift.vel[1]) * dt; }
+    liftWorld.step(dt); fx.step(dt);
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.life -= dt;
+      if (p.life <= 0) { scene.remove(p.m); fx.bodies.splice(fx.bodies.indexOf(p.b), 1); parts.splice(i, 1); }
+    }
+    if (state === "explain" && explainAt !== null && time >= explainAt) { explainAt = null; const m = MISSIONS[mi]; say((INI() && m.ini ? m.ini.explain : m.explain)(), true); }
+    if (state === "mission") {
+      const m = MISSIONS[mi];
+      for (const it of [...items]) if (it.kind === "coin" && Math.hypot(it.x - S.x, it.z - S.z) < (INI() ? 1.4 : 1.0) && liftH() < LIFT_OFF) {
+        scene.remove(it.mesh); items.splice(items.indexOf(it), 1); burst(it.x, 0.9, it.z); SND.coin();
+      }
+      if (tower && tower.p >= 1 && !tower.got) { tower.got = true; burst(tower.x, 3, tower.z, 0xffd34d, 20); SND.coin(); }
+      if (m.timed && !INI()) {
+        challengeT -= dt;
+        if (challengeT <= 0) { challengeT = 25; spawnChallenge(); SND.wrong(); say("O tempo acabou! Vamos de novo. Dica: aperte 3 ou 4 para DPI alto."); }
+      }
+      $("mb").style.width = (m.progress() * 100).toFixed(0) + "%";
+      if (m.progress() >= 1 && (!tower || tower.got)) completeMission();
+    }
+    S.vx *= 0.8; S.vz *= 0.8;
+  },
+  render: () => {
+    const h = liftH(), tracking = h <= LIFT_OFF;
+    // mouse: posicao, inclinacao conforme velocidade e altura
+    mouse.position.set(S.x, PAD.top + h, S.z);
+    tilt.rotation.z = THREE.MathUtils.clamp(-S.vx * 0.6, -0.25, 0.25);
+    tilt.rotation.x = THREE.MathUtils.clamp(S.vz * 0.6, -0.25, 0.25) + h * 0.4;
+    for (const b of [btnL, btnR]) {
+      b.position.y += (-0.025 * b.userData.press - b.position.y) * 0.5;
+      b.userData.mesh.material.emissive.setHex(b.userData.press ? 0x2a5a8a : 0);
+    }
+    wheelPivot.rotation.x = wheelAngle; wheel.material.emissive.setHex(wheel.userData.press ? 0x2a5a8a : 0);
+    // destaque da peca da missao (pulsando)
+    const part = state === "mission" ? MISSIONS[mi].part : null, pulse = 0.5 + 0.5 * Math.sin(time * 6);
+    if (part === "botões") for (const b of [btnL, btnR]) if (!b.userData.press) b.userData.mesh.material.emissive.setRGB(0.25 * pulse, 0.2 * pulse, 0);
+    if (part === "roda") wheel.material.emissive.setRGB(0.5 * pulse, 0.4 * pulse, 0);
+    ledBand.material.emissiveIntensity = 1 + 0.5 * Math.sin(time * 2);
+    // sensor
+    sensorLight.intensity = tracking ? 2 : 0.2;
+    const sp = mouse.localToWorld(new THREE.Vector3(0, 0, 0.25));
+    sensorSpot.position.set(sp.x, PAD.top + 0.004, sp.z); sensorSpot.material.opacity = tracking ? 0.5 : 0.08;
+    // itens
+    for (const it of items) {
+      if (it.kind === "coin") { it.mesh.rotation.y = time * 3 + it.ph; it.mesh.position.y = 0.9 + Math.sin(time * 3 + it.ph) * 0.12; }
+      if (it.kind === "target") { const on = Math.hypot(it.x - S.x, it.z - S.z) < 1.1; it.disc.material.emissiveIntensity = on ? 0.9 : 0.25 + 0.15 * pulse; it.sp.position.y = 2 + Math.sin(time * 4) * 0.1; }
+    }
+    if (tower) {
+      tower.shown += (tower.p - tower.shown) * 0.2;
+      const hgt = 0.3 + tower.shown * 2.6; tower.col.scale.y = hgt; tower.col.position.y = hgt / 2;
+      tower.star.visible = !tower.got; tower.star.position.y = hgt + 0.5; tower.star.rotation.y = time * 2;
+    }
+    for (const p of parts) p.m.position.set(...p.b.pos);
+    // Bit: segue o mouse de longe, flutua, pula quando fala, olha para a camera
+    const tx = S.x < 0 ? S.x + 2.6 : S.x - 2.6, tz = S.z + 0.8;
+    bitHop = Math.max(0, bitHop - 0.03);
+    bit.position.x += (tx - bit.position.x) * 0.04; bit.position.z += (tz - bit.position.z) * 0.04;
+    bit.position.y = 1.7 + Math.sin(time * 2.2) * 0.12 + Math.sin(bitHop * Math.PI) * 0.6;
+    bit.lookAt(cam.position.x, bit.position.y, cam.position.z);
+    const blink = (time % 3.2) < 0.12 ? 0.15 : 1; eyes.forEach((e) => (e.scale.y = 1.4 * blink));
+    ring.material.opacity = 0.4 + 0.3 * pulse;
+    // camera acompanha suavemente
+    const cx = S.x * 0.35, cz = S.z * 0.3;
+    cam.position.x += (cx - cam.position.x) * 0.05; cam.position.y = 8.2; cam.position.z += (cz + 8.2 - cam.position.z) * 0.05;
+    cam.lookAt(cam.position.x, 0, cam.position.z - 7.4);
+    // HUD 2D
+    const [bx, by] = project(bit.position.clone().add(new THREE.Vector3(0, 0.8, 0)));
+    const bub = $("bubble"); bub.style.left = Math.max(170, Math.min((innerWidth || 1280) - 170, bx)) + "px"; bub.style.top = Math.max(120, by) + "px";
+    if (part && anchors[part] && !INI()) {
+      const a = anchors[part]; const [x, y] = project(mouse.localToWorld(new THREE.Vector3(a[0], a[1], a[2])));
+      tagEl.style.display = "block"; tagEl.textContent = a[3] + (part === "sensor" && !tracking ? ": sem foco!" : ""); tagEl.style.left = x + "px"; tagEl.style.top = y - 40 + "px";
+    } else tagEl.style.display = "none";
+    if (MISSIONS[mi]?.timed && state === "mission") $("timer").textContent = "⏱ " + Math.max(0, challengeT).toFixed(1);
+    const now = performance.now(); S.recent = S.recent.filter((r) => now - r[0] < 250);
+    $("sstats").innerHTML = `X ${S.countsX}  Y ${S.countsY}<br>${(S.recent.reduce((a, r) => a + r[1], 0) * 4).toFixed(0)} cont/s · ${S.dpi} DPI<br>${tracking ? "rastreando" : "SEM SUPERFÍCIE"}`;
+    drawSensor(!tracking);
+    [...bars.children].forEach((b, i) => { b.style.height = Math.min(100, lastGains[i] * 260) + "%"; lastGains[i] *= 0.92; });
+    renderer.render(scene, cam);
+  },
+});
+function fit() { const w = innerWidth || 1280, h = innerHeight || 720; renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener("resize", fit); fit();
+cam.position.set(0, 8.2, 8.7);
+window.__game = { play, METRICS, get mode() { return MODE; }, loop, S, startMission, onMove, press, MISSIONS, get state() { return state; }, get mi() { return mi; }, tower: () => tower, setSpace: (v) => (spaceHeld = v), lift, advance, items };
+let last = performance.now();
+(function frame(t) { loop.tick((t - last) / 1000); last = t; requestAnimationFrame(frame); })(last);
+</script></body></html>
