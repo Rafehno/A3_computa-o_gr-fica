@@ -42,16 +42,15 @@ Cada fase tem 5 missões e, ao final, mostra um resumo com tempo e erros por mis
 
 ## Como rodar
 
-As páginas usam ES modules e importam o three.js via CDN, então precisam ser servidas por HTTP (abrir o arquivo direto com `file://` não funciona) e precisam de internet. Na raiz do repositório:
+Precisa de [Node.js](https://nodejs.org/) 18+ e internet (o three.js vem de um CDN). Não há dependências para instalar. Na raiz do repositório:
 
 ```bash
-# qualquer servidor estático serve; por exemplo:
-npx serve .
-# ou
-python -m http.server 8000
+npm start
 ```
 
-Depois abra `http://localhost:8000/demo/` (ou a porta indicada pelo servidor).
+Depois abra <http://localhost:8000/demo/>. Para usar outra porta: `PORT=3000 npm start` (no PowerShell: `$env:PORT=3000; npm start`).
+
+O servidor é o [serve.mjs](serve.mjs). Ele é necessário porque as páginas usam ES modules, e abrir o HTML direto com `file://` não funciona.
 
 | Página | Conteúdo |
 |--------|----------|
@@ -78,7 +77,7 @@ A engine segue 5 camadas — núcleo matemático, gameloop, física, render e in
 Testes automatizados da engine (Node 18+), rodados a partir da raiz:
 
 ```bash
-node tests/run.mjs
+npm test
 ```
 
 São 15 testes cobrindo Snell, reflexão interna total, Fresnel, dispersão, balanço de branco, gameloop, física (quique, chão, pilha estável), áudio e teclado (ghosting, diodos, debounce). O resultado vai para [out/test-log.txt](out/test-log.txt) e os dados para `out/data.json`.
@@ -102,6 +101,7 @@ demo/      páginas jogáveis (menu, fases e protótipo)
 engine/    engine própria (JS puro, sem dependências)
 tests/     testes (run.mjs) e geração de gráficos (plots.py)
 out/       log dos testes, dados e figuras/capturas
+serve.mjs  servidor estático local (npm start)
 ```
 
 ## Membros

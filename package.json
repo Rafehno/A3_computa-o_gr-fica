@@ -1,0 +1,13 @@
+{
+  "name": "perifericos-a-aventura",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A3 de Computação Gráfica: experiência 3D sobre periféricos com engine própria + three.js",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node tests/run.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
