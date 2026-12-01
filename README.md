@@ -42,7 +42,7 @@ Cada fase tem 5 missões e, ao final, mostra um resumo com tempo e erros por mis
 
 ## Como rodar
 
-Precisa de [Node.js](https://nodejs.org/) 18+ e internet (o three.js vem de um CDN). Não há dependências para instalar. Na raiz do repositório:
+Precisa de [Node.js](https://nodejs.org/) e internet (o three.js vem de um CDN). Não há dependências para instalar. Na raiz do repositório:
 
 ```bash
 npm start
